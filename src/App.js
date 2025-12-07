@@ -1,25 +1,45 @@
 import { useState, useRef } from "react";
 import TodoList from "./TodoList";
+import { v4 as uuidv4 } from 'uuid';
 
 function App() {
-  const [todos, setTodos] = useState([
-    { id: 1, name: "Todo1", completed: false }
-  ]);
+  const [todos, setTodos] = useState([]);
 
   const todoNameRef = useRef();
 
   const handleAddTodo = () => {
-    // ここは追加ボタンを押した時の処理
-    console.log(todoNameRef);
+    const name = todoNameRef.current.value;
+    if (name === "") return;
+
+    setTodos(prevTodos => {
+      return [...prevTodos, { id: uuidv4(), name: name, completed: false }];
+    });
+
+    todoNameRef.current.value = "";
+  };
+
+  // ミューテートしない安全な実装（map で新しい配列／オブジェクトを返す）
+  const toggleTodo = (id) => {
+    setTodos(prevTodos =>
+      prevTodos.map(todo =>
+        todo.id === id ? { ...todo, completed: !todo.completed } : todo
+      )
+    );
+  };
+
+  const handleClear = () => {
+    const newTodos = todos.filter((todo) => !todo.completed);
+    setTodos(newTodos);
   };
 
   return (
     <div>
-      <TodoList todos={todos} />
+      <TodoList todos={todos} toggleTodo={toggleTodo} />
       <input type="text" ref={todoNameRef} />
       <button onClick={handleAddTodo}>タスクを追加</button>
-      <button>Clear Completed</button>
-      <div>残りのタスク:0</div>
+      {/* ここが抜けてた！ */}
+      <button onClick={handleClear}>Clear Completed</button>
+      <div>残りのタスク: {todos.filter(todo => !todo.completed).length}</div>
     </div>
   );
 }
